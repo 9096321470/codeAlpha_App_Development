@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Language Learning App</title>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --primary: #4cc9f0;
+            --secondary: #4895ef;
+            --dark: #2b2d42;
+            --success: #4abc96;
+            --error: #f25c54;
+            --text: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            max-width: 650px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        .select-lang {
+            padding: 8px 16px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 2px solid var(--secondary);
+            outline: none;
+            background: var(--surface);
+            cursor: pointer;
+        }
+
+        .card {
+            background: var(--surface);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .card-title {
+            margin-top: 0;
+            color: var(--dark);
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Flashcard Component styling */
+        .flashcard-box {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            min-height: 180px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            box-sizing: border-box;
+            box-shadow: 0 6px 15px rgba(72, 149, 239, 0.3);
+        }
+
+        .word-main {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .word-sub {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-style: italic;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+
+        /* Quiz system styles */
+        .quiz-option {
+            background: var(--bg);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            font-weight: 500;
+        }
+
+        .quiz-option:hover {
+            background: #eef1f6;
+        }
+
+        .quiz-option.correct {
+            background-color: #d8f3dc;
+            border-color: var(--success);
+            color: #1b4332;
+        }
+
+        .quiz-option.wrong {
+            background-color: #fcd5ce;
+            border-color: var(--error);
+            color: #641212;
+        }
+
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .score-board {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--dark);
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>LingoLearn</h1>
+            <label for="lang-select" style="font-weight: 600; margin-right: 5px;">I want to learn:</label>
+            <select id="lang-select" class="select-lang" onchange="changeLanguage()">
+                <option value="es">Spanish 🇪🇸</option>
+                <option value="fr">French 🇫🇷</option>
+                <option value="de">German 🇩🇪</option>
+            </select>
+        </header>
+
+        <!-- Section 1: Daily Flashcards & Lessons -->
+        <div class="card">
+            <h2 class="card-title">Daily Flashcards & Pronunciation</h2>
+            <div class="flashcard-box" onclick="toggleFlashcardView()">
+                <div class="word-main" id="flash-word">Hola</div>
+                <div class="word-sub" id="flash-pronunciation">[OH-lah]</div>
+                <div id="flash-translation" style="margin-top: 15px; font-weight: 600; display: none;">Meaning: Hello</div>
+            </div>
+            <p style="text-align: center; font-size: 0.85rem; color: #777; margin: 8px 0 0 0;">💡 Click the card to reveal translation</p>
+            
+            <div class="nav-buttons">
+                <button id="prev-btn" onclick="navigateFlashcard(-1)">Previous</button>
+                <button onclick="speakWord()">🔊 Pronounce</button>
+                <button id="next-btn" onclick="navigateFlashcard(1)">Next</button>
+            </div>
+        </div>
+
+        <!-- Section 2: Interactive Practice Quiz -->
+        <div class="card">
+            <h2 class="card-title">Practice Quiz</h2>
+            <p id="quiz-question" style="font-weight: 600; font-size: 1.1rem; margin-bottom: 15px;"></p>
+            <div id="quiz-options-box">
+                <!-- Dynamic Options Go Here -->
+            </div>
+            <div class="score-board">
+                Score: <span id="quiz-score" style="color: var(--success);">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Local Structured Language Learning Database
+        const dataset = {
+            es: [
+                { word: "Hola", pronunciation: "OH-lah", translation: "Hello" },
+                { word: "Gracias", pronunciation: "GRAH-syahs", translation: "Thank you" },
+                { word: "Buenos días", pronunciation: "BWEH-nos DEE-ahs", translation: "Good morning" },
+                { word: "Por favor", pronunciation: "por fah-VOR", translation: "Please" },
+                { word: "Adiós", pronunciation: "ah-DYOHS", translation: "Goodbye" }
+            ],
+            fr: [
+                { word: "Bonjour", pronunciation: "bohn-ZHOOR", translation: "Hello" },
+                { word: "Merci", pronunciation: "MAIR-see", translation: "Thank you" },
+                { word: "S'il vous plaît", pronunciation: "seel voo PLEH", translation: "Please" },
+                { word: "Au revoir", pronunciation: "oh ruh-VWAR", translation: "Goodbye" },
+                { word: "Oui", pronunciation: "wee", translation: "Yes" }
+            ],
+            de: [
+                { word: "Hallo", pronunciation: "HAH-loh", translation: "Hello" },
+                { word: "Danke", pronunciation: "DAHN-kuh", translation: "Thank you" },
+                { word: "Bitte", pronunciation: "BIT-uh", translation: "Please" },
+                { word: "Tschüss", pronunciation: "tshues", translation: "Goodbye" },
+                { word: "Guten Morgen", pronunciation: "GOO-ten MOR-gen", translation: "Good morning" }
+            ]
+        };
+
+        // Application State Managers
+        let currentLang = 'es';
+        let flashcardIndex = 0;
+        let score = 0;
+        let quizTargetItem = null;
+
+        // Local Storage Hydration
+        if (localStorage.getItem('lingo_lang')) {
+            currentLang = localStorage.getItem('lingo_lang');
+            document.getElementById('lang-select').value = currentLang;
+        }
+        if (localStorage.getItem('lingo_score')) {
+            score = parseInt(localStorage.getItem('lingo_score'));
+            document.getElementById('quiz-score').innerText = score;
+        }
+
+        // Initialize display views
+        function loadLanguageData() {
+            flashcardIndex = 0;
+            renderFlashcard();
+            generateNewQuizQuestion();
+        }
+
+        function changeLanguage() {
+            currentLang = document.getElementById('lang-select').value;
+            localStorage.setItem('lingo_lang', currentLang);
+            loadLanguageData();
+        }
+
+        /* Flashcard Controllers */
+        function renderFlashcard() {
+            const currentList = dataset[currentLang];
+            const item = currentList[flashcardIndex];
+
+            document.getElementById('flash-word').innerText = item.word;
+            document.getElementById('flash-pronunciation').innerText = `[${item.pronunciation}]`;
+            document.getElementById('flash-translation').innerText = `Meaning: ${item.translation}`;
+            document.getElementById('flash-translation').style.display = 'none'; // hide meaning on card shift
+
+            document.getElementById('prev-btn').disabled = (flashcardIndex === 0);
+            document.getElementById('next-btn').disabled = (flashcardIndex === currentList.length - 1);
+        }
+
+        function toggleFlashcardView() {
+            const transBox = document.getElementById('flash-translation');
+            transBox.style.display = (transBox.style.display === 'none') ? 'block' : 'none';
+        }
+
+        function navigateFlashcard(step) {
+            flashcardIndex += step;
+            renderFlashcard();
+        }
+
+        // Web Speech API Integration for Pronunciations
+        function speakWord() {
+            const word = dataset[currentLang][flashcardIndex].word;
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = currentLang === 'es' ? 'es-ES' : currentLang === 'fr' ? 'fr-FR' : 'de-DE';

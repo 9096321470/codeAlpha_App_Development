@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Quiz App</title>
+    <style>
+        :root {
+            --primary: #4a6fa5;
+            --secondary: #166088;
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --danger: #e63946;
+            --success: #2a9d8f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--secondary);
+        }
+
+        /* Flashcard Container */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            margin: 20px 0;
+            height: 250px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            box-sizing: border-box;
+            background: var(--card-bg);
+            text-align: center;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fdfdfd;
+            border: 2px solid var(--primary);
+        }
+
+        .card-content {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        /* Navigation Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--secondary);
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .btn-danger { background-color: var(--danger); }
+        .btn-danger:hover { background-color: #c92a36; }
+        .btn-success { background-color: var(--success); }
+        .btn-success:hover { background-color: #21867a; }
+
+        .counter {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        /* Customization Form */
+        .crud-section {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Flashcard Quiz App</h1>
+
+        <!-- View Mode Display -->
+        <div id="quiz-view">
+            <div class="flashcard-wrapper" onclick="toggleFlip()">
+                <div class="flashcard" id="flashcard">
+                    <div class="card-face card-front">
+                        <div class="card-content" id="question-text">Loading question...</div>
+                        <button onclick="event.stopPropagation(); toggleFlip();">Show Answer</button>
+                    </div>
+                    <div class="card-face card-back">
+                        <div class="card-content" id="answer-text">Loading answer...</div>
+                        <p style="font-size: 0.8rem; color: #888;">Click card to flip back</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="prev-btn" onclick="navigate(-1)">Previous</button>
+                <span class="counter" id="card-counter">0 / 0</span>
+                <button id="next-btn" onclick="navigate(1)">Next</button>
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn-success" onclick="openEditMode()">Edit Current Card</button>
+                <button class="btn-danger" onclick="deleteCard()">Delete Current Card</button>
+            </div>
+        </div>
+
+        <!-- Customization/CRUD System -->
+        <div class="crud-section">
+            <h3 id="form-title">Add New Flashcard</h3>
+            <div class="form-group">
+                <label for="input-question">Question:</label>
+                <input type="text" id="input-question" placeholder="Enter the question here">
+            </div>
+            <div class="form-group">
+                <label for="input-answer">Answer:</label>
+                <textarea id="input-answer" rows="3" placeholder="Enter the answer here"></textarea>
+            </div>
+            <div class="action-buttons">
+                <button id="submit-card-btn" class="btn-success" onclick="saveCard()">Add Card</button>
+                <button id="cancel-edit-btn" style="display: none;" onclick="resetForm()">Cancel Edit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initial Mock Data
+        let flashcards = [
+            { id: 1, question: "What is the capital of France?", answer: "Paris" },
+            { id: 2, question: "What does HTML stand for?", answer: "HyperText Markup Language" },
+            { id: 3, question: "What is 5 + 7?", answer: "12" }
+        ];
+
+        let currentIndex = 0;
+        let isEditing = false;
+        let editTargetId = null;
+
+        // Dom Elements
+        const flashcardElem = document.getElementById('flashcard');
+        const questionText = document.getElementById('question-text');
+        const answerText = document.getElementById('answer-text');
+        const cardCounter = document.getElementById('card-counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const inputQuestion = document.getElementById('input-question');
+        const inputAnswer = document.getElementById('input-answer');
+        const formTitle = document.getElementById('form-title');
+        const submitCardBtn = document.getElementById('submit-card-btn');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+
+        // Initialize App
+        function updateUI() {
+            if (flashcards.length === 0) {
+                questionText.innerText = "No cards available. Please add one below!";
+                answerText.innerText = "No cards available.";
+                cardCounter.innerText = "0 / 0";
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                return;
+            }
+
+            // Reset card flip state when moving between cards
+            flashcardElem.classList.remove('flipped');
+
+            // Render text
+            questionText.innerText = flashcards[currentIndex].question;
+            answerText.innerText = flashcards[currentIndex].answer;
+            
+            // Counter and Navigation constraints
+            cardCounter.innerText = `${currentIndex + 1} / ${flashcards.length}`;
+            prevBtn.disabled = currentIndex === 0;
+            nextBtn.disabled = currentIndex === flashcards.length - 1;
+        }
+
+        // Toggle card flip animation
+        function toggleFlip() {
+            if (flashcards.length > 0) {
+                flashcardElem.classList.toggle('flipped');
+            }
+        }
+
+        // Navigate between cards
+        function navigate(direction) {
+            currentIndex += direction;
+            if (currentIndex < 0) currentIndex = 0;
+            if (currentIndex >= flashcards.length) currentIndex = flashcards.length - 1;
+            updateUI();
+        }
+
+        // Create or Update Flashcard
+        function saveCard() {
+            const question = inputQuestion.value.trim();
+            const answer = inputAnswer.value.trim();
+
+            if (!question || !answer) {
+                alert("Please fill in both the question and answer fields.");
+                return;
+            }
+
+            if (isEditing) {
+                // Edit Logic
+                const index = flashcards.findIndex(c => c.id === editTargetId);
+                if (index !== -1) {
+                    flashcards[index].question = question;
+                    flashcards[index].answer = answer;
+                }
+                resetForm();
+            } else {
+                // Create Logic
+                const newCard = {
+                    id: Date.now(),
+                    question: question,
+                    answer: answer
+                };
+                flashcards.push(newCard);
